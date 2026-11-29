@@ -91,6 +91,18 @@ function test_p01()
   assert(info.value == 309, 'DP optimum should be 309');
   assert(isequal(items, [1 2 3 4 6]), 'DP items should be 1 2 3 4 6');
 
+  % take table (ADR 0032): same optimum and items as the former full table, ties and all
+  rand('seed', 32);
+  for k = 1:50
+    n = randi(39);
+    wr = randi(59, 1, n);
+    vr = randi(7, 1, n);                         % few distinct values: many ties
+    cr = randi([0, sum(wr) + 4]);
+    [ia, ia_info] = kp_algo_dp_main(vr, wr, cr);
+    [ib, vb] = dp_full_table(vr, wr, cr);
+    assert(isequal(ia, ib) && ia_info.value == vb, sprintf('dp differs from the full table (case %d)', k));
+  end
+
   [items, info] = kp_algo_bnb_main(v, w, C);
   assert(info.value == 309 && isequal(items, [1 2 3 4 6]) && info.proven_optimal, 'B&B should find 309');
 
@@ -266,6 +278,29 @@ function conforms(x, schema, where)
   for f = intersect(fieldnames(x), props)'
     conforms(x.(f{1}), schema.properties.(f{1}), [where '.' f{1}]);
   end
+end
+
+function [items, best] = dp_full_table(v, w, C)
+%DP_FULL_TABLE  The former dp (full table of values, item taken where the value changes), as the reference.
+  n = numel(v);
+  M = zeros(n + 1, C + 1);
+  for i = 1:n
+    M(i + 1, :) = M(i, :);
+    if w(i) <= C
+      j = w(i):C;
+      M(i + 1, j + 1) = max(M(i, j + 1), M(i, j + 1 - w(i)) + v(i));
+    end
+  end
+  best = M(n + 1, C + 1);
+  take = false(1, n);
+  j = C;
+  for i = n:-1:1
+    if M(i + 1, j + 1) ~= M(i, j + 1)
+      take(i) = true;
+      j = j - w(i);
+    end
+  end
+  items = find(take);
 end
 
 function write_text(file, txt)
