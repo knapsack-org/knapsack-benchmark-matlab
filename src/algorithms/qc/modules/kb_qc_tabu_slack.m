@@ -1,7 +1,24 @@
 function [x, energy, stats] = kb_qc_tabu_slack(v, w, C, penalty, Q, c, d, opts)
+  % ## Start : Implementation using the native Matlab "QUBO" and "Knapsack2qubo" modules ##
+  n = numel(v);
+  % qprob = knapsack2qubo(v, w, C, Penalty=penalty);
+  % result = solve(qprob, Algorithm=tabuSearch);
+  % vars = whos();
+  % [x, energy, stats] = kb_qc_stats(result.BestX(1:n), result.AlgorithmResult.TabuIterations, ...
+  %                                  opts, v, w, C, Q, c, d, sum([vars.bytes]));
+  % qprob = knapsack2qubo(v, w, C, Penalty=penalty);
+  % result = solve(qprob, Algorithm=qaoa(NumLayers=opts.qaoa.layers, NumShots=opts.qaoa.shots));
+  % vars = whos();
+  % [x, energy, stats] = kb_qc_stats(result.BestX(1:n), result.AlgorithmResult.AlgorithmInformation.Output.funcCount, ...
+  %                                  opts, v, w, C, Q, c, d, sum([vars.bytes]));
+  % No native greedy knapsack in MATLAB: kb_qc_greedy
+  % best = zeros(n, 1);
+  % best(kb_qc_greedy(v, w, C)) = 1;
+  % vars = whos();
+  % [x, energy, stats] = kb_qc_stats(best, n, opts, v, w, C, Q, c, d, sum([vars.bytes]));
+  % ## end: Implementation using the native Matlab "QUBO" and "Knapsack2qubo" modules ##
   v = v(:);
   w = w(:);
-  n = numel(v);
   max_iter = opts.max_iter_factor * n;
   stall_limit = opts.stall_factor * n;
   tenure = opts.tenure_min + round(n / 10);
@@ -28,21 +45,6 @@ function [x, energy, stats] = kb_qc_tabu_slack(v, w, C, penalty, Q, c, d, opts)
   vars = whos();
   [x, energy, stats] = kb_qc_stats(best, iters, opts, v, w, C, Q, c, d, sum([vars.bytes]));
   % ## qubo2sack custom implementation - End##
-  % qprob = knapsack2qubo(v, w, C, Penalty=penalty);
-  % result = solve(qprob, Algorithm=tabuSearch);
-  % vars = whos();
-  % [x, energy, stats] = kb_qc_stats(result.BestX(1:n), result.AlgorithmResult.TabuIterations, ...
-  %                                  opts, v, w, C, Q, c, d, sum([vars.bytes]));
-  % qprob = knapsack2qubo(v, w, C, Penalty=penalty);
-  % result = solve(qprob, Algorithm=qaoa(NumLayers=opts.qaoa.layers, NumShots=opts.qaoa.shots));
-  % vars = whos();
-  % [x, energy, stats] = kb_qc_stats(result.BestX(1:n), result.AlgorithmResult.AlgorithmInformation.Output.funcCount, ...
-  %                                  opts, v, w, C, Q, c, d, sum([vars.bytes]));
-  % No native greedy knapsack in MATLAB: kb_qc_greedy
-  % best = zeros(n, 1);
-  % best(kb_qc_greedy(v, w, C)) = 1;
-  % vars = whos();
-  % [x, energy, stats] = kb_qc_stats(best, n, opts, v, w, C, Q, c, d, sum([vars.bytes]));
 end
 
 function [best_e, best, it] = restart(x, best_e, best, v, w, C, penalty, max_iter, stall_limit, tenure)
