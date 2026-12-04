@@ -215,7 +215,10 @@ function test_p01()
     assert(isequal(ia, ib, iq) && xa.energy == xb.energy && xa.energy == xq.energy ...
            && xa.move_evaluations == xq.move_evaluations, sprintf('qubo_b / qc differ from qubo (case %d)', k));
   end
-  assert(isequal(cfg.qubo_b, cfg.qubo) && isequal(rmfield(cfg.qc, 'qaoa'), cfg.qubo), 'same settings');
+  qa = rmfield(cfg.qubo, 'penalty');                 % qubo_b / qc: penalty max(v) + 1, slack-optimal only
+  qa.tabu = rmfield(qa.tabu, 'mode');
+  assert(isequal(cfg.qubo_b, qa) && isequal(rmfield(cfg.qc, 'qaoa'), qa), 'same settings');
+  assert(strcmp(cfg.qubo.penalty, 'auto') && strcmp(cfg.qubo.tabu.mode, 'slack-optimal'), 'qubo defaults');
 
   % QC greedy module = greedy algorithm
   for i = kb_generate_instances(12, 7, 5, 40, 100, 0.5)
