@@ -1,8 +1,4 @@
 function sol = kb_qc_decode(x, v, w, C)
-%KB_QC_DECODE  QUBO solution -> knapsack solution (counterpart of quboResult2knapsack).
-%   Keeps the item part of X. If the packing is too heavy (possible with a
-%   heuristic solver or a small penalty), a repair step removes the items with
-%   the lowest value/weight ratio until it fits; both results are reported.
   n = numel(v);
   take = round(x(1:n))' > 0;
   sol = struct();

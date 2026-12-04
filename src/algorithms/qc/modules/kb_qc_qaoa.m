@@ -1,20 +1,4 @@
 function [x, energy, stats] = kb_qc_qaoa(Q, c, d, opts)
-%KB_QC_QAOA  QAOA on the QUBO f(x) = x'*Q*x + c'*x + d, simulated on a state vector.
-%   [X, ENERGY, STATS] = KB_QC_QAOA(Q, C, D, OPTS) (same outputs as KB_QC_TABU):
-%     - E(z) = f(z) for every basis state z of the N = numel(C) qubits (bit j of z-1 = x(j+1));
-%     - start |+>^N; each layer l applies the cost phase exp(-1i*gamma(l)*Es) with the energies
-%       scaled to Es = (E - min E) / (max E - min E) in [0, 1], then the mixer exp(-1i*beta(l)*X)
-%       on every qubit;
-%     - angles: deterministic search of the expected Es (no fminsearch, so MATLAB = Python):
-%       layer by layer a GRID x GRID search of (gamma, beta) on (0, 2*pi) x (0, pi) with the
-%       earlier layers fixed, then REFINE rounds of +-h coordinate moves on every angle (h halved
-%       after each round); a move or grid point is taken only if it improves by more than 1e-12;
-%     - SHOTS states sampled with KB_LCG from the final state; X is the sampled state of lowest
-%       E (first sampled on ties), ENERGY = f(X).
-%   OPTS fields: layers, shots, grid, refine, max_qubits, seed.
-%   STATS: iterations (objective evaluations), move_evaluations (same), working_memory_bytes,
-%          gamma, beta, expected_energy (scaled, of the chosen angles).
-%   2^N complex amplitudes: N > OPTS.max_qubits is an error (identifier kb_qc_qaoa:tooLarge).
   c = c(:);
   N = numel(c);
   if N > opts.max_qubits
@@ -23,11 +7,11 @@ function [x, energy, stats] = kb_qc_qaoa(Q, c, d, opts)
   end
   S = 2 ^ N;
   idx = (0:S - 1)';
-  B = false(S, N);                       % B(z, j) = bit j-1 of z-1
+  B = false(S, N);
   for j = 1:N
     B(:, j) = mod(floor(idx / 2 ^ (j - 1)), 2) == 1;
   end
-  E = d + zeros(S, 1);                   % integer energies: exact in doubles
+  E = d + zeros(S, 1);
   for j = 1:N
     bj = double(B(:, j));
     E = E + (c(j) + Q(j, j)) * bj;
@@ -49,7 +33,7 @@ function [x, energy, stats] = kb_qc_qaoa(Q, c, d, opts)
   gamma = zeros(1, opts.layers);
   beta = zeros(1, opts.layers);
   best_f = Inf;
-  for l = 1:opts.layers                  % layer by layer, earlier layers fixed
+  for l = 1:opts.layers
     best_f = Inf;
     g_best = 0;
     b_best = 0;
@@ -69,7 +53,7 @@ function [x, energy, stats] = kb_qc_qaoa(Q, c, d, opts)
     gamma(l) = g_best;
     beta(l) = b_best;
   end
-  h = [2 * pi / G, pi / G];               % step for gamma, beta
+  h = [2 * pi / G, pi / G];
   for r = 1:opts.refine
     for l = 1:opts.layers
       for kind = 1:2
@@ -126,7 +110,7 @@ function [x, energy, stats] = kb_qc_qaoa(Q, c, d, opts)
       q = q .* exp(-1i * g(t) * Es);
       cb = cos(b(t));
       sb = -1i * sin(b(t));
-      for j = 1:N                       % exp(-1i*beta*X) on qubit j: pairs (bit 0, bit 1)
+      for j = 1:N
         R = reshape(q, 2 ^ (j - 1), 2, []);
         a0 = R(:, 1, :);
         a1 = R(:, 2, :);

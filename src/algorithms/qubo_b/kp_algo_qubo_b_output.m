@@ -11,7 +11,7 @@ function out = run_algo(v, w, C, acfg, seed)
   [mark, t] = kb_phase_timer();
   [items, info] = kp_algo_qubo_b_main(v, w, C, acfg, seed, mark);
   sol = info.sol;
-  out = struct('label', label(acfg), 'exact', false, 'proven_optimal', false, 'items', items, ...
+  out = struct('label', label(), 'exact', false, 'proven_optimal', false, 'items', items, ...
                'working_memory_bytes', max(info.working_memory_bytes, info.model_memory_bytes), ...
                'operations', info.move_evaluations, 'operations_unit', 'move evaluations');
   dt = struct();
@@ -34,12 +34,12 @@ end
 
 function e = build_entry(acfg, env) %#ok<INUSD>
   L = kp_algo_qubo_b_loader();
-  e = struct('id', L.id, 'label', label(acfg), 'description', L.description, ...
+  e = struct('id', L.id, 'label', label(), 'description', L.description, ...
              'short_label', L.short_label, 'exact', L.exact, ...
              'reference', L.reference, 'config', acfg);
 end
 
-function s = label(acfg)
+function s = label()
   L = kp_algo_qubo_b_loader();
-  s = [L.label ' (' acfg.tabu.mode ')'];
+  s = L.label;
 end
