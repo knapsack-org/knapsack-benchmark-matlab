@@ -12,33 +12,27 @@ function [x, energy, stats] = kb_qubo_b_tabu_slack(v, w, C, penalty, Q, c, d, op
 
   best = zeros(n, 1);
   best_e = 0;
-  total_iter = 0;
+  iters = zeros(1, opts.restarts);
   for r = 1:opts.restarts
     if lane_asp(r) >= best_e
-      it = lane_it(r);
+      iters(r) = lane_it(r);
       if lane_e(r) < best_e
         best_e = lane_e(r);
         best = lane_x(:, r);
       end
     else
-      [best_e, best, it] = restart(starts(:, r), best_e, best, v, w, C, penalty, max_iter, ...
-                                   stall_limit, tenure);
+      [best_e, best, iters(r)] = restart(starts(:, r), best_e, best, v, w, C, penalty, max_iter, ...
+                                         stall_limit, tenure);
     end
-    total_iter = total_iter + it;
   end
-  restarts = opts.restarts;
-  % ## qubo2sack custom implementation - End##
-  % qprob = qubo(Q, c, d);
-  % result = solve(qprob, Algorithm=tabuSearch(MaxTime=opts.max_time_s));
-  % best = result.BestX(1:n);
-  % total_iter = sum(result.AlgorithmResult.TabuIterations);
-  % restarts = result.AlgorithmResult.NumTabuSearchCalls;
-
-  Wb = w' * best;
-  x = [best; kb_qubo_b_encode_slack(max(0, C - Wb) * (Wb <= C), C)];
-  energy = x' * Q * x + c' * x + d;
   vars = whos();
-  stats = kb_qubo_b_stats(total_iter, restarts, tenure, n, sum([vars.bytes]));
+  [x, energy, stats] = kb_qubo_b_stats(best, iters, opts, v, w, C, Q, c, d, sum([vars.bytes]));
+  % ## qubo2sack custom implementation - End##
+  % qprob = knapsack2qubo(v, w, C, Penalty=penalty);
+  % result = solve(qprob, Algorithm=tabuSearch);
+  % vars = whos();
+  % [x, energy, stats] = kb_qubo_b_stats(result.BestX(1:n), result.AlgorithmResult.TabuIterations, ...
+  %                                      opts, v, w, C, Q, c, d, sum([vars.bytes]));
 end
 
 function [best_e, best, it] = restart(x, best_e, best, v, w, C, penalty, max_iter, stall_limit, tenure)
