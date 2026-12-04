@@ -1,4 +1,4 @@
-function [x, energy, stats] = kb_qc_tabu_slack(v, w, C, penalty, Q, c, d, opts)
+function [x, energy, stats] = kb_qc_solve(v, w, C, penalty, Q, c, d, opts)
   % ## Start : Implementation using the native Matlab "QUBO" and "Knapsack2qubo" modules ##
   n = numel(v);
   % qprob = knapsack2qubo(v, w, C, Penalty=penalty);

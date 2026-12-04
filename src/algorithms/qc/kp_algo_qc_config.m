@@ -7,7 +7,7 @@ function c = kp_algo_qc_config()
   tabu.stall_factor = 20;       % stop a restart after factor * N iterations without improvement
   tabu.tenure_min = 10;         % tabu tenure = tenure_min + round(N / 10)
   c.tabu = tabu;
-  qaoa = struct();              % used only by the commented native QAOA lines of kb_qc_tabu_slack
+  qaoa = struct();              % used only by the commented native QAOA lines of kb_qc_solve
   qaoa.layers = 2;              % QAOA depth p (cost + mixer layers)
   qaoa.shots = 200;             % states sampled from the final state vector
   qaoa.grid = 12;               % grid points per angle in the layer-by-layer search

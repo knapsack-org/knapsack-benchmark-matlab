@@ -10,7 +10,7 @@ function [items, info] = kp_algo_qc_main(v, w, C, acfg, seed, mark)
   [Q, c, d, slack_bits] = kb_qc_knapsack2qubo(v, w, C, penalty);
   mark('build');
 
-  [x, energy, stats] = kb_qc_tabu_slack(v, w, C, penalty, Q, c, d, tabu);
+  [x, energy, stats] = kb_qc_solve(v, w, C, penalty, Q, c, d, tabu);
   mark('solve');
 
   sol = kb_qc_decode(x, v, w, C);
