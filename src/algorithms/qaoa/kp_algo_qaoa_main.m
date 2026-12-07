@@ -1,0 +1,24 @@
+function [items, info] = kp_algo_qaoa_main(v, w, C, acfg, seed, mark)
+  if nargin < 6
+    mark = @(name) [];
+  end
+  penalty = max(v) + 1;
+  opts = acfg.qaoa;
+  opts.seed = seed;
+
+  [Q, c, d, slack_bits] = kb_qaoa_knapsack2qubo(v, w, C, penalty);
+  mark('build');
+
+  [x, energy, stats] = kb_qaoa_solve(v, w, C, penalty, Q, c, d, opts);
+  mark('solve');
+
+  sol = kb_qaoa_decode(x, v, w, C);
+  mark('decode');
+
+  items = sol.final_items;
+  info = struct('penalty', penalty, 'variables', numel(c), 'slack_bits', slack_bits, ...
+                'model_memory_bytes', kb_bytes(Q, c, d), 'energy', energy, ...
+                'iterations', stats.iterations, 'move_evaluations', stats.move_evaluations, ...
+                'working_memory_bytes', stats.working_memory_bytes);
+  info.sol = sol;
+end

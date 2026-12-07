@@ -38,7 +38,7 @@ function test_p01()
   % --describe: every algorithm with its default settings and schema files (knapsack-server catalog)
   d = jsondecode(evalc('run_benchmark(''--describe'');'));
   assert(strcmp(d.project, 'knapsack-benchmark-matlab') && numel(d.algorithms) == numel(algos), 'describe');
-  assert(numel(algos) + numel(skipped) == 11, 'describe: 11 algorithm folders');
+  assert(numel(algos) + numel(skipped) == 13, 'describe: 13 algorithm folders');
   assert(isequal(sort(fieldnames(d.algorithm_schemas))', sort({algos.id})), 'describe: one schema each');
   for i = 1:numel(algos)
     assert(all(isfield(d.algorithm_schemas.(algos(i).id), {'entry', 'config', 'details'})), 'describe: parts');
@@ -133,15 +133,15 @@ function test_p01()
   x = [1 0 1 0 1 0 1 0 0 0]';            % items 1,3,5 + slack 2 (bit weights 1 2 4 8 2)
   assert(x' * Q * x + c' * x + d == -16, 'QUBO energy of the known optimum should be -16');
 
-  opts = cfg.qubo.tabu;
+  opts = cfg.qubo_octave.tabu;
   opts.seed = 1;
   [Q, c, d] = kb_knapsack2qubo(v, w, C, max(v) + 1);
-  [x, f] = kb_qubo_tabu_slack(v, w, C, max(v) + 1, Q, c, d, opts);
+  [x, f] = kb_qubo_octave_tabu_slack(v, w, C, max(v) + 1, Q, c, d, opts);
   sol = kb_decode(x, v, w, C);
   assert(sol.feasible && sol.final_value == 309, 'slack-optimal tabu should reach 309 on P01');
   assert(f == -309, 'best QUBO energy should be -309');
 
-  [x, f] = kb_qubo_tabu(Q, c, d, opts);         % plain all-bits tabu: must stay feasible
+  [x, f] = kb_qubo_octave_tabu(Q, c, d, opts);         % plain all-bits tabu: must stay feasible
   sol = kb_decode(x, v, w, C);
   assert(sol.final_weight <= C && abs(x' * Q * x + c' * x + d - f) < 1e-9, ...
          'all-bits tabu returned an inconsistent solution');
@@ -216,49 +216,71 @@ function test_p01()
   end
   assert(all(arrayfun(@(R) floor(0.1 * R) == floor(R / 10), 1:100000)), 'floor(0.1 R) = floor(R / 10)');
 
-  % QUBO variant B and QC run the code of 'qubo': same items, energies and moves
+  % QUBO MATLAB and QUBO A10 run the code of 'qubo_octave': same items, energies and moves
   insts = kb_generate_instances(12, 2026, 10, 48, 100, 0.5);
   cases = [{struct('values', v, 'weights', w, 'capacity', C)}, num2cell(insts)];
   for k = 1:numel(cases)
     inst = cases{k};
-    [ia, xa] = kp_algo_qubo_main(inst.values, inst.weights, inst.capacity, cfg.qubo, 2026 + k);
-    [ib, xb] = kp_algo_qubo_b_main(inst.values, inst.weights, inst.capacity, cfg.qubo_b, 2026 + k);
-    [iq, xq] = kp_algo_qc_main(inst.values, inst.weights, inst.capacity, cfg.qc, 2026 + k);
+    [ia, xa] = kp_algo_qubo_octave_main(inst.values, inst.weights, inst.capacity, cfg.qubo_octave, 2026 + k);
+    [ib, xb] = kp_algo_qubo_matlab_main(inst.values, inst.weights, inst.capacity, cfg.qubo_matlab, 2026 + k);
+    [iq, xq] = kp_algo_qubo_a10_main(inst.values, inst.weights, inst.capacity, cfg.qubo_a10, 2026 + k);
     assert(isequal(ia, ib, iq) && xa.energy == xb.energy && xa.energy == xq.energy ...
-           && xa.move_evaluations == xq.move_evaluations, sprintf('qubo_b / qc differ from qubo (case %d)', k));
+           && xa.move_evaluations == xq.move_evaluations, sprintf('qubo_matlab / qubo_a10 differ from qubo_octave (case %d)', k));
   end
-  qa = rmfield(cfg.qubo, 'penalty');                 % qubo_b / qc: penalty max(v) + 1, slack-optimal only
+  qa = rmfield(cfg.qubo_octave, 'penalty');                 % qubo_matlab / qubo_a10: penalty max(v) + 1, slack-optimal only
   qa.tabu = rmfield(qa.tabu, 'mode');
-  assert(isequal(cfg.qubo_b, qa) && isequal(rmfield(cfg.qc, 'qaoa'), qa), 'same settings');
-  assert(strcmp(cfg.qubo.penalty, 'auto') && strcmp(cfg.qubo.tabu.mode, 'slack-optimal'), 'qubo defaults');
+  assert(isequal(cfg.qubo_matlab, qa) && isequal(rmfield(cfg.qubo_a10, 'qaoa'), qa), 'same settings');
+  assert(strcmp(cfg.qubo_octave.penalty, 'auto') && strcmp(cfg.qubo_octave.tabu.mode, 'slack-optimal'), 'qubo_octave defaults');
 
-  % QC greedy module = greedy algorithm
+  % QUBO A10 greedy module = greedy algorithm
   for i = kb_generate_instances(12, 7, 5, 40, 100, 0.5)
-    [g1, f1] = kb_qc_greedy(i.values, i.weights, i.capacity);
+    [g1, f1] = kb_qubo_a10_greedy(i.values, i.weights, i.capacity);
     [g2, f2] = kp_algo_greedy_main(i.values, i.weights, i.capacity);
-    assert(isequal(g1, g2) && isequal(f1, f2), 'kb_qc_greedy differs from greedy');
+    assert(isequal(g1, g2) && isequal(f1, f2), 'kb_qubo_a10_greedy differs from greedy');
   end
 
   % QAOA on the MathWorks example (same values as the Python port, tests/test_qc.py)
   vq = [5 2 8 4 3];
   wq = [9 8 4 5 2];
-  [Q, c, d] = kb_qc_knapsack2qubo(vq, wq, 17, max(vq) + 1);
-  o = cfg.qc.qaoa;
+  [Q, c, d] = kb_qubo_a10_knapsack2qubo(vq, wq, 17, max(vq) + 1);
+  o = cfg.qubo_a10.qaoa;
   o.seed = 1;
-  [x, e, st] = kb_qc_qaoa(Q, c, d, o);
+  [x, e, st] = kb_qubo_a10_qaoa(Q, c, d, o);
   assert(isequal(x', [0 0 1 1 1 0 1 1 0 0]) && e == -15 && x' * Q * x + c' * x + d == e, 'QAOA state');
   assert(max(abs(st.gamma - [3.46884188833873 7.00313362362725])) < 1e-12 ...
          && max(abs(st.beta - [2.81434341884086 3.01069295969022])) < 1e-12 ...
          && abs(st.expected_energy - 0.0232939696574762) < 1e-13 && st.iterations == 320, 'QAOA angles');
-  sol = kb_qc_decode(x, vq, wq, 17);
+  sol = kb_qubo_a10_decode(x, vq, wq, 17);
   assert(sol.feasible && isequal(sol.final_items, [3 4 5]) && sol.final_value == 15, 'QAOA decode');
-  [Q, c, d] = kb_qc_knapsack2qubo(v, w, C, max(v) + 1);       % P01: 10 items + 8 slack bits
+  [Q, c, d] = kb_qubo_a10_knapsack2qubo(v, w, C, max(v) + 1);       % P01: 10 items + 8 slack bits
   o.max_qubits = 17;
   try
-    kb_qc_qaoa(Q, c, d, o);
+    kb_qubo_a10_qaoa(Q, c, d, o);
     error('test_p01:accepted', 'QAOA above max_qubits accepted');
   catch err
-    assert(strcmp(err.identifier, 'kb_qc_qaoa:tooLarge'), err.message);
+    assert(strcmp(err.identifier, 'kb_qubo_a10_qaoa:tooLarge'), err.message);
+  end
+
+  % qaoa and qaoa_a10: the simulated QAOA of qubo_a10 through their own modules, same result
+  acfg = cfg.qaoa;
+  assert(isequal(acfg.qaoa, cfg.qubo_a10.qaoa) && isequal(cfg.qaoa_a10, acfg), 'qaoa settings');
+  [i1, f1] = kp_algo_qaoa_main(vq, wq, 17, acfg, 1);
+  [i2, f2] = kp_algo_qaoa_a10_main(vq, wq, 17, cfg.qaoa_a10, 1);
+  assert(isequal(i1, i2, [3 4 5]) && isequal(f1, f2) && f1.energy == -15 && f1.iterations == 320, 'qaoa / qaoa_a10');
+  [Q1, c1, d1] = kb_qaoa_knapsack2qubo(v, w, C, 93);
+  [Q2, c2, d2] = knapsack2qubo_a10(v, w, C, 93);
+  [Q3, c3, d3] = kb_qubo_matlab_knapsack2qubo(v, w, C, 93);
+  assert(isequal(Q1, Q2, Q3) && isequal(c1, c2, c3) && d1 == d2 && d1 == d3, 'knapsack2qubo copies');
+  for i = kb_generate_instances(12, 7, 5, 40, 100, 0.5)
+    assert(isequal(kb_qaoa_a10_greedy(i.values, i.weights, i.capacity), ...
+                   kp_algo_greedy_main(i.values, i.weights, i.capacity)), 'kb_qaoa_a10_greedy differs from greedy');
+  end
+  acfg.qaoa.max_qubits = 17;                                    % P01: 10 items + 8 slack bits
+  try
+    kp_algo_qaoa_main(v, w, C, acfg, 1);
+    error('test_p01:accepted', 'qaoa above max_qubits accepted');
+  catch err
+    assert(strcmp(err.identifier, 'kb_qaoa_simulate:tooLarge'), err.message);
   end
 
   disp('test_p01: all checks passed');
