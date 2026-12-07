@@ -268,7 +268,7 @@ function test_p01()
   [i2, f2] = kp_algo_qaoa_a10_main(vq, wq, 17, cfg.qaoa_a10, 1);
   assert(isequal(i1, i2, [3 4 5]) && isequal(f1, f2) && f1.energy == -15 && f1.iterations == 320, 'qaoa / qaoa_a10');
   [Q1, c1, d1] = kb_qaoa_knapsack2qubo(v, w, C, 93);
-  [Q2, c2, d2] = knapsack2qubo_a10(v, w, C, 93);
+  [Q2, c2, d2] = kb_qaoa_a10_knapsack2qubo(v, w, C, 93);
   [Q3, c3, d3] = kb_qubo_matlab_knapsack2qubo(v, w, C, 93);
   assert(isequal(Q1, Q2, Q3) && isequal(c1, c2, c3) && d1 == d2 && d1 == d3, 'knapsack2qubo copies');
   for i = kb_generate_instances(12, 7, 5, 40, 100, 0.5)
