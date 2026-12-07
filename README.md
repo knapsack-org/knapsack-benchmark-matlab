@@ -1,15 +1,17 @@
 # knapsack-benchmark-matlab
 
-Benchmark of eleven 0-1 knapsack algorithms (`bnb`, `dp`, `fptas`, `ga`, `greedy`, `ilp`, `ising`, `qc`, `qubo`, `qubo_b`, `sa`; the table lists the exact ones and the QUBO family), written in MATLAB-compatible code and run with **GNU Octave** (free). It also runs unchanged in MATLAB.
+Benchmark of thirteen 0-1 knapsack algorithms (`bnb`, `dp`, `fptas`, `ga`, `greedy`, `ilp`, `ising`, `qaoa`, `qaoa_a10`, `qubo_a10`, `qubo_matlab`, `qubo_octave`, `sa`; the table lists the exact ones and the QUBO family), written in MATLAB-compatible code and run with **GNU Octave** (free). It also runs unchanged in MATLAB.
 
 | Key | Algorithm | Type | Implementation |
 |---|---|---|---|
 | `bnb` | Branch and bound | exact | `src/algorithms/bnb/kp_algo_bnb_main.m`, depth-first, Dantzig (LP) bound, greedy start |
 | `dp` | Dynamic programming 0-1 | exact (reference optimum) | `src/algorithms/dp/kp_algo_dp_main.m`, vectorised table, O(n·C) |
 | `ilp` | Integer linear programming | exact | `src/algorithms/ilp/kp_algo_ilp_main.m`: `glpk` in Octave, `intlinprog` in MATLAB (Optimization Toolbox); `ilp.time_limit_s` (default 60 s per solve): when reached, not proven optimal (Octave's `glpk` then returns no solution: empty packing, status -1) |
-| `qubo` | QUBO variant A + tabu search | heuristic | `src/algorithms/qubo/kp_algo_qubo_main.m` (modules `kb_knapsack2qubo.m`, `kb_qubo_tabu_slack.m`, …) |
-| `qubo_b` | QUBO variant B + tabu search | heuristic | `src/algorithms/qubo_b/`: same code as `qubo` (modules `kb_qubo_b_*.m`); later MathWorks `knapsack2qubo` (steps in `kp_algo_qubo_b_main.m`, marked `TODO(knapsack2qubo)`) |
-| `qc` | QC: QUBO + tabu search | heuristic | `src/algorithms/qc/`: QUBO B code; `modules/kb_qc_qaoa.m` (simulated QAOA) and `kb_qc_greedy.m`, with commented calls in `kp_algo_qc_main.m` |
+| `qubo_octave` | QUBO Octave (formerly `qubo`, variant A) + tabu search | heuristic | `src/algorithms/qubo_octave/kp_algo_qubo_octave_main.m` (modules `kb_knapsack2qubo.m`, `kb_qubo_octave_tabu_slack.m`, …) |
+| `qubo_matlab` | QUBO MATLAB (formerly `qubo_b`) + tabu search | heuristic | `src/algorithms/qubo_matlab/`: same code as `qubo_octave` (modules `kb_qubo_matlab_*.m`); native MathWorks `knapsack2qubo` + `solve` commented in `kb_qubo_matlab_solve.m` |
+| `qubo_a10` | QUBO A10 (formerly `qc`) + tabu search | heuristic | `src/algorithms/qubo_a10/`: QUBO MATLAB code; `modules/kb_qubo_a10_qaoa.m` (simulated QAOA) and `kb_qubo_a10_greedy.m`, with commented calls in `kb_qubo_a10_solve.m` |
+| `qaoa` | QAOA (simulated) | heuristic | `src/algorithms/qaoa/`: QUBO → simulated QAOA (`kb_qaoa_simulate.m`) → decode; native `knapsack2qubo` + `solve(…, Algorithm=qaoa(…))` commented in `kb_qaoa_solve.m`. Instances above `max_qubits` (20) stop the run |
+| `qaoa_a10` | QAOA A10 (simulated) | heuristic | `src/algorithms/qaoa_a10/`: same as `qaoa`, QUBO built by `modules/knapsack2qubo_a10.m` (commented call to `kb_qaoa_a10_greedy`, copy of the QUBO A10 greedy) |
 
 The algorithms are found by scanning `src/algorithms/` (one folder per algorithm, see [Adding an algorithm](#adding-an-algorithm)); they run in alphabetical order. For each of **100 generated instances** every algorithm is run and measured on:
 - **quality**: value, items, feasibility, gap to the optimum of the reference algorithm (`dp`), proven optimality;
@@ -78,14 +80,16 @@ knapsack-benchmark-matlab/
 │       ├── dp/                      dynamic programming 0-1 (exact, reference): kp_algo_dp_*.m
 │       ├── ilp/                     integer linear programming via glpk / intlinprog (exact)
 │       │   └── modules/kb_ilp_solver_name.m   intlinprog / glpk / none (loader availability)
-│       ├── qc/                      QC: QUBO B code + modules/kb_qc_qaoa.m, kb_qc_greedy.m, kb_qc_*.m (QUBO copies)
-│       ├── qubo_b/                  QUBO variant B: copy of qubo/ (modules kb_qubo_b_*.m)
-│       └── qubo/                    QUBO variant A: kp_algo_qubo_*.m
+│       ├── qaoa/                    QAOA: modules kb_qaoa_simulate.m (simulated QAOA), kb_qaoa_*.m (QUBO copies)
+│       ├── qaoa_a10/                QAOA A10: copy of qaoa/ + knapsack2qubo_a10.m, kb_qaoa_a10_greedy.m
+│       ├── qubo_a10/                QUBO A10 (was qc): QUBO MATLAB code + kb_qubo_a10_qaoa.m, kb_qubo_a10_greedy.m
+│       ├── qubo_matlab/             QUBO MATLAB (was qubo_b): copy of qubo_octave/ (modules kb_qubo_matlab_*.m)
+│       └── qubo_octave/             QUBO Octave (was qubo): kp_algo_qubo_octave_*.m
 │           └── modules/
 │               ├── kb_penalty.m             penalty rule 'auto' = max(v) + 1
 │               ├── kb_knapsack2qubo.m       knapsack → QUBO (Q, c, d), binary-encoded slack
-│               ├── kb_qubo_tabu_slack.m     tabu search, item bits flipped, slack bits set optimally (default)
-│               ├── kb_qubo_tabu.m           plain single-bit-flip tabu search on all QUBO bits
+│               ├── kb_qubo_octave_tabu_slack.m tabu search, item bits flipped, slack bits set optimally (default)
+│               ├── kb_qubo_octave_tabu.m    plain single-bit-flip tabu search on all QUBO bits
 │               ├── kb_encode_slack.m        slack value → slack bits
 │               └── kb_decode.m              QUBO vector → items / value / weight (+ repair)
 ├── tests/test_p01.m
