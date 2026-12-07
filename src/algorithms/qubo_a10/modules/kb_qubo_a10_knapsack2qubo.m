@@ -12,4 +12,7 @@ function [Q, c, d, k] = kb_qubo_a10_knapsack2qubo(v, w, M, penalty)
   Q(1:size(Q, 1) + 1:end) = 0;
   c = [-v; zeros(k, 1)] + penalty * (a .^ 2 - 2 * M * a);
   d = penalty * M ^ 2;
+  % ## Start : greedy search (kb_qubo_a10_greedy) ##
+  % greedy_items = kb_qubo_a10_greedy(v, w, M);
+  % ## End : greedy search ##
 end

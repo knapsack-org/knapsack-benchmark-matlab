@@ -6,7 +6,7 @@ function [items, info] = kp_algo_qaoa_a10_main(v, w, C, acfg, seed, mark)
   opts = acfg.qaoa;
   opts.seed = seed;
 
-  [Q, c, d, slack_bits] = knapsack2qubo_a10(v, w, C, penalty);
+  [Q, c, d, slack_bits] = kb_qaoa_a10_knapsack2qubo(v, w, C, penalty);
   mark('build');
 
   [x, energy, stats] = kb_qaoa_a10_solve(v, w, C, penalty, Q, c, d, opts);

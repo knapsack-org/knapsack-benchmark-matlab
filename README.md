@@ -11,7 +11,7 @@ Benchmark of thirteen 0-1 knapsack algorithms (`bnb`, `dp`, `fptas`, `ga`, `gree
 | `qubo_matlab` | QUBO MATLAB (formerly `qubo_b`) + tabu search | heuristic | `src/algorithms/qubo_matlab/`: same code as `qubo_octave` (modules `kb_qubo_matlab_*.m`); native MathWorks `knapsack2qubo` + `solve` commented in `kb_qubo_matlab_solve.m` |
 | `qubo_a10` | QUBO A10 (formerly `qc`) + tabu search | heuristic | `src/algorithms/qubo_a10/`: QUBO MATLAB code; `modules/kb_qubo_a10_qaoa.m` (simulated QAOA) and `kb_qubo_a10_greedy.m`, with commented calls in `kb_qubo_a10_solve.m` |
 | `qaoa` | QAOA (simulated) | heuristic | `src/algorithms/qaoa/`: QUBO → simulated QAOA (`kb_qaoa_simulate.m`) → decode; native `knapsack2qubo` + `solve(…, Algorithm=qaoa(…))` commented in `kb_qaoa_solve.m`. Instances above `max_qubits` (20) stop the run |
-| `qaoa_a10` | QAOA A10 (simulated) | heuristic | `src/algorithms/qaoa_a10/`: same as `qaoa`, QUBO built by `modules/knapsack2qubo_a10.m` (commented call to `kb_qaoa_a10_greedy`, copy of the QUBO A10 greedy) |
+| `qaoa_a10` | QAOA A10 (simulated) | heuristic | `src/algorithms/qaoa_a10/`: same as `qaoa`, QUBO built by `modules/kb_qaoa_a10_knapsack2qubo.m` (commented call to `kb_qaoa_a10_greedy`, copy of the QUBO A10 greedy) |
 
 The algorithms are found by scanning `src/algorithms/` (one folder per algorithm, see [Adding an algorithm](#adding-an-algorithm)); they run in alphabetical order. For each of **100 generated instances** every algorithm is run and measured on:
 - **quality**: value, items, feasibility, gap to the optimum of the reference algorithm (`dp`), proven optimality;
@@ -81,7 +81,7 @@ knapsack-benchmark-matlab/
 │       ├── ilp/                     integer linear programming via glpk / intlinprog (exact)
 │       │   └── modules/kb_ilp_solver_name.m   intlinprog / glpk / none (loader availability)
 │       ├── qaoa/                    QAOA: modules kb_qaoa_simulate.m (simulated QAOA), kb_qaoa_*.m (QUBO copies)
-│       ├── qaoa_a10/                QAOA A10: copy of qaoa/ + knapsack2qubo_a10.m, kb_qaoa_a10_greedy.m
+│       ├── qaoa_a10/                QAOA A10: copy of qaoa/ + kb_qaoa_a10_knapsack2qubo.m, kb_qaoa_a10_greedy.m
 │       ├── qubo_a10/                QUBO A10 (was qc): QUBO MATLAB code + kb_qubo_a10_qaoa.m, kb_qubo_a10_greedy.m
 │       ├── qubo_matlab/             QUBO MATLAB (was qubo_b): copy of qubo_octave/ (modules kb_qubo_matlab_*.m)
 │       └── qubo_octave/             QUBO Octave (was qubo): kp_algo_qubo_octave_*.m

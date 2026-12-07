@@ -1,4 +1,4 @@
-function [Q, c, d, k] = knapsack2qubo_a10(v, w, M, penalty)
+function [Q, c, d, k] = kb_qaoa_a10_knapsack2qubo(v, w, M, penalty)
   if nargin < 4
     penalty = 1;
   end
